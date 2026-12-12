@@ -1,0 +1,36 @@
+{
+    "compilerOptions": {
+        // Language and environment
+        "target": "ES2022",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "lib": ["ES2022"],
+
+        // Project structure
+        "rootDir": ".",
+        "outDir": "./dist",
+
+        // Type checking
+        "strict": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "skipLibCheck": true,
+
+        // Module handling
+        "resolveJsonModule": true,
+        "verbatimModuleSyntax": true,
+
+        // Build output
+        "sourceMap": true,
+        "declaration": true,
+        "declarationMap": true,
+
+        // Additional checks
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true
+    },
+    "include": ["src/**/*.ts"],
+    "exclude": ["node_modules", "dist"]
+}

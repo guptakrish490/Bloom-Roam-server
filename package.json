@@ -1,0 +1,46 @@
+{
+    "name": "bloom-roam-server",
+    "version": "1.0.0",
+    "description": "",
+    "main": "server.js",
+    "scripts": {
+        "build": "tsc",
+        "typecheck": "tsc --noEmit",
+        "start": "node ./dist/src/server.js",
+        "dev": "tsx watch src/server.ts",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/guptakrish490/Bloom-Roam-server.git"
+    },
+    "keywords": [],
+    "type": "module",
+    "bugs": {
+        "url": "https://github.com/guptakrish490/Bloom-Roam-server/issues"
+    },
+    "homepage": "https://github.com/guptakrish490/Bloom-Roam-server#readme",
+    "dependencies": {
+        "cors": "^2.8.6",
+        "dotenv": "^18.0.10",
+        "express": "^5.3.0",
+        "pg": "^8.23.1"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.12",
+        "@types/pg": "^8.23.1",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "globals": "^17.15.0",
+        "prettier": "^3.10.2",
+        "tsx": "^4.23.15",
+        "typescript": "5.9",
+        "typescript-eslint": "^8.75.0"
+    }
+}

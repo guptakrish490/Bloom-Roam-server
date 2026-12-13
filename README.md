@@ -100,15 +100,15 @@ The health endpoint checks whether the server and database connection are workin
 
 ## Available Scripts
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start development server with watch mode |
-| `npm run build` | Compile TypeScript into JavaScript |
-| `npm start` | Run the compiled application |
-| `npm run typecheck` | Check TypeScript errors |
-| `npm run lint` | Run ESLint |
-| `npm run lint:fix` | Automatically fix supported lint issues |
-| `npm run format` | Format project files using Prettier |
+| Command                | Description                              |
+| ---------------------- | ---------------------------------------- |
+| `npm run dev`          | Start development server with watch mode |
+| `npm run build`        | Compile TypeScript into JavaScript       |
+| `npm start`            | Run the compiled application             |
+| `npm run typecheck`    | Check TypeScript errors                  |
+| `npm run lint`         | Run ESLint                               |
+| `npm run lint:fix`     | Automatically fix supported lint issues  |
+| `npm run format`       | Format project files using Prettier      |
 | `npm run format:check` | Check formatting without modifying files |
 
 ## Project Structure
@@ -169,15 +169,15 @@ git checkout -b feature/your-feature
 
 Use the following prefixes to keep commit history consistent:
 
-| Prefix | Usage |
-|---|---|
-| `feat:` | Adding a new feature |
-| `fix:` | Fixing a bug |
-| `refactor:` | Restructuring existing code |
-| `docs:` | Documentation changes |
-| `chore:` | Configuration and maintenance |
-| `style:` | Code formatting changes |
-| `test:` | Adding or updating tests |
+| Prefix      | Usage                         |
+| ----------- | ----------------------------- |
+| `feat:`     | Adding a new feature          |
+| `fix:`      | Fixing a bug                  |
+| `refactor:` | Restructuring existing code   |
+| `docs:`     | Documentation changes         |
+| `chore:`    | Configuration and maintenance |
+| `style:`    | Code formatting changes       |
+| `test:`     | Adding or updating tests      |
 
 Examples:
 
@@ -262,6 +262,7 @@ GitHub Actions automatically runs the following checks on every push to `main` a
 - Project build
 
 **Important:**
+
 - Prettier formatting is performed locally using `npm run format`.
 - CI only checks formatting using `npm run format:check`; it does not automatically modify files.
 - If any CI check fails, fix the issue locally and push the changes again.

@@ -26,7 +26,7 @@ app.get("/health", async (_req, res) => {
             database: "up",
             message: "Server is running",
         });
-    } catch(error) {
+    } catch (error) {
         console.error("Database connection error:", error);
 
         res.status(500).json({

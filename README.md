@@ -66,12 +66,6 @@ PORT=3000
 # Frontend
 CLIENT_URL=http://localhost:5173
 
-# Database
-DB_USER=bloom_user
-DB_PASSWORD=your_password
-DB_NAME=bloom_roam
-DB_PORT=5432
-
 # Database Connection
 DATABASE_URL=postgresql://bloom_user:your_password@localhost:5432/bloom_roam
 ```
@@ -116,8 +110,10 @@ The health endpoint checks whether the server and database connection are workin
 ```text
 src/
 ├── configs/          # Environment and database configuration
+├── database/
+│   ├── migrations/   # Database migrations
+│   └── schema/       # Database schema
 ├── middlewares/      # Express middlewares
-├── migrations/       # Database migrations
 ├── modules/          # Feature-based application modules
 ├── shared/
 │   ├── errors/       # Global error handling

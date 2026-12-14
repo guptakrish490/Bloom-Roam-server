@@ -78,7 +78,7 @@ export const createEmailVerification = async (
     userId: string,
     email: string,
     codeHash: string,
-    expiresAt: Date
+    expiresAt: Date,
 ): Promise<void> => {
     const client = await pool.connect();
 
@@ -91,7 +91,7 @@ export const createEmailVerification = async (
              SET invalidated_at = NOW(), verified_at=NULL
              WHERE user_id = $1
                AND verified_at IS NULL`,
-            [userId]
+            [userId],
         );
 
         // Insert new OTP
@@ -99,7 +99,7 @@ export const createEmailVerification = async (
             `INSERT INTO email_verifications
                 (user_id, email, code_hash, expires_at)
              VALUES ($1, $2, $3, $4)`,
-            [userId, email, codeHash, expiresAt]
+            [userId, email, codeHash, expiresAt],
         );
 
         await client.query("COMMIT");

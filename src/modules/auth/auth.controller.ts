@@ -8,7 +8,5 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
 
     const newUser = await registerUserService(user);
 
-    res.status(201).json(
-        successResponse(newUser),
-    );
+    res.status(201).json(successResponse(newUser));
 };

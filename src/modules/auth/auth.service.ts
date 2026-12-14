@@ -1,11 +1,17 @@
 import { AppError } from "../../shared/errors/AppError.js";
-import { createEmailVerification, createUserWithRole, findExistingUser } from "./auth.repository.js";
+import {
+    createEmailVerification,
+    createUserWithRole,
+    findExistingUser,
+} from "./auth.repository.js";
 import argon2 from "argon2";
 import type { RegisterInput } from "./auth.validation.js";
 import { generateOTP, hashOTP } from "../../shared/utils/otp.util.js";
 import { sendVerificationEmail } from "../../shared/services/email.service.js";
 
-export const registerUserService = async (user: RegisterInput): Promise<{ id: string, message: string }> => {
+export const registerUserService = async (
+    user: RegisterInput,
+): Promise<{ id: string; message: string }> => {
     const { email, username, password } = user;
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -39,6 +45,6 @@ export const registerUserService = async (user: RegisterInput): Promise<{ id: st
 
     return {
         id: createdUser.id,
-        message: "Registration successful. Please verify your email."
+        message: "Registration successful. Please verify your email.",
     };
 };

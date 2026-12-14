@@ -19,3 +19,10 @@ export const registerSchema = z
     .strict();
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const verifyEmailSchema = z.object({
+    userId: z.string().uuid(),
+    otp: z.string().regex(/^\d{6}$/, "OTP must be exactly 6 digits"),
+});
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;

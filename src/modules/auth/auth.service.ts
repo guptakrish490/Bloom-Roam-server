@@ -3,11 +3,13 @@ import {
     createEmailVerification,
     createUserWithRole,
     findExistingUser,
+    verifyEmailOTP,
 } from "./auth.repository.js";
 import argon2 from "argon2";
 import type { RegisterInput } from "./auth.validation.js";
 import { generateOTP, hashOTP } from "../../shared/utils/otp.util.js";
 import { sendVerificationEmail } from "../../shared/services/email.service.js";
+import type { VerifyOTPResult } from "./auth.types.js";
 
 export const registerUserService = async (
     user: RegisterInput,
@@ -47,4 +49,44 @@ export const registerUserService = async (
         id: createdUser.id,
         message: "Registration successful. Please verify your email.",
     };
+};
+
+export const verifyEmailService = async (
+    userId: string,
+    otp: string,
+): Promise<{ message: string }> => {
+    // 1. Hash the OTP entered by the user
+    const submittedHash = hashOTP(otp);
+
+    // 2. Ask repository to verify it
+    const result: VerifyOTPResult = await verifyEmailOTP(userId, submittedHash);
+
+    // 3. Handle repository results
+    switch (result) {
+        case "VERIFIED":
+            return {
+                message: "Email verified successfully.",
+            };
+
+        case "USER_NOT_FOUND":
+            throw new AppError(404, "User not found.");
+
+        case "ALREADY_VERIFIED":
+            throw new AppError(409, "Email is already verified.");
+
+        case "OTP_NOT_FOUND":
+            throw new AppError(404, "No active OTP found. Please request a new one.");
+
+        case "OTP_EXPIRED":
+            throw new AppError(400, "OTP has expired. Please request a new one.");
+
+        case "INVALID_OTP":
+            throw new AppError(400, "Invalid OTP.");
+
+        case "MAX_ATTEMPTS":
+            throw new AppError(429, "Maximum OTP attempts exceeded.");
+
+        default:
+            throw new AppError(500, "Email verification failed.");
+    }
 };

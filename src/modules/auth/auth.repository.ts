@@ -73,3 +73,40 @@ export const findExistingUser = async (
 
     return result.rows[0] ?? null;
 };
+
+export const createEmailVerification = async (
+    userId: string,
+    email: string,
+    codeHash: string,
+    expiresAt: Date,
+): Promise<void> => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // Invalidate previous active OTPs
+        await client.query(
+            `UPDATE email_verifications
+             SET invalidated_at = NOW(), verified_at=NULL
+             WHERE user_id = $1
+               AND verified_at IS NULL`,
+            [userId],
+        );
+
+        // Insert new OTP
+        await client.query(
+            `INSERT INTO email_verifications
+                (user_id, email, code_hash, expires_at)
+             VALUES ($1, $2, $3, $4)`,
+            [userId, email, codeHash, expiresAt],
+        );
+
+        await client.query("COMMIT");
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};

@@ -1,9 +1,17 @@
 import { AppError } from "../../shared/errors/AppError.js";
-import { createUserWithRole, findExistingUser } from "./auth.repository.js";
+import {
+    createEmailVerification,
+    createUserWithRole,
+    findExistingUser,
+} from "./auth.repository.js";
 import argon2 from "argon2";
 import type { RegisterInput } from "./auth.validation.js";
+import { generateOTP, hashOTP } from "../../shared/utils/otp.util.js";
+import { sendVerificationEmail } from "../../shared/services/email.service.js";
 
-export const registerUserService = async (user: RegisterInput): Promise<{ id: string } | null> => {
+export const registerUserService = async (
+    user: RegisterInput,
+): Promise<{ id: string; message: string }> => {
     const { email, username, password } = user;
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -25,5 +33,18 @@ export const registerUserService = async (user: RegisterInput): Promise<{ id: st
         throw new AppError(500, "Failed to create user");
     }
 
-    return createdUser;
+    const otp = generateOTP();
+    const otpHash = hashOTP(otp);
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    // store otp in email_verifications and send otp
+    await createEmailVerification(createdUser.id, normalizedEmail, otpHash, expiresAt);
+    await sendVerificationEmail(normalizedEmail, otp);
+
+    // responds successfull and tell email verification in required
+
+    return {
+        id: createdUser.id,
+        message: "Registration successful. Please verify your email.",
+    };
 };

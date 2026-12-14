@@ -2,7 +2,9 @@ import express, { type Express } from "express";
 import cors from "cors";
 import { CLIENT_URL } from "./configs/env.config.js";
 import { pool } from "./configs/db.config.js";
-import errorHandler from "./shared/errors/error-handler.js";
+import { errorHandler } from "./middlewares/errorHandling.middleware.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+import { errorResponse, successResponse } from "./shared/utils/api-response.util.js";
 
 const app: Express = express();
 
@@ -21,31 +23,24 @@ app.get("/health", async (_req, res) => {
     try {
         await pool.query("SELECT 1");
 
-        res.status(200).json({
-            success: true,
-            database: "up",
-            message: "Server is running",
-        });
+        res.status(200).json(
+            successResponse({
+                database: "up",
+                message: "Server is running",
+            }),
+        );
     } catch (error) {
         console.error("Database connection error:", error);
-
-        res.status(500).json({
-            success: false,
-            database: "down",
-            message: "Database connection failed",
-        });
+        res.status(500).json(errorResponse("Database connection failed", "DATABASE_UNAVAILABLE"));
     }
 });
 
 // Routes
-// example - app.use("/api/products", productRoutes);
+app.use("/api/v1/auth", authRoutes);
 
 // 404 Handler
 app.use((_req, res) => {
-    res.status(404).json({
-        success: false,
-        message: "Route not found",
-    });
+    res.status(404).json(errorResponse("Cannot find given route!", "NOT_FOUND"));
 });
 
 // Global Error Handler

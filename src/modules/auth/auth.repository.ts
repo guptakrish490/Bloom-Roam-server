@@ -1,5 +1,6 @@
-import type { UserDetails } from "./auth.types.js";
+import type { UserDetails, VerifyOTPResult } from "./auth.types.js";
 import { pool } from "../../configs/db.config.js";
+import { timingSafeEqual } from "crypto";
 
 export const createUserWithRole = async (user: UserDetails): Promise<{ id: string } | null> => {
     const client = await pool.connect();
@@ -103,6 +104,125 @@ export const createEmailVerification = async (
         );
 
         await client.query("COMMIT");
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+export const verifyEmailOTP = async (
+    userId: string,
+    submittedHash: string,
+): Promise<VerifyOTPResult> => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // 1. Check whether user exists and lock the user row
+        const userResult = await client.query(
+            `SELECT id, email_verified_at
+             FROM users
+             WHERE id = $1
+             FOR UPDATE`,
+            [userId],
+        );
+
+        if (userResult.rowCount === 0) {
+            await client.query("COMMIT");
+            return "USER_NOT_FOUND";
+        }
+
+        if (userResult.rows[0].email_verified_at) {
+            await client.query("COMMIT");
+            return "ALREADY_VERIFIED";
+        }
+
+        // 2. Fetch and lock the active OTP record
+        const otpResult = await client.query(
+            `SELECT id, code_hash, attempts, expires_at
+             FROM email_verifications
+             WHERE user_id = $1
+               AND verified_at IS NULL
+               AND invalidated_at IS NULL
+             ORDER BY created_at DESC
+             LIMIT 1
+             FOR UPDATE`,
+            [userId],
+        );
+
+        if (otpResult.rowCount === 0) {
+            await client.query("COMMIT");
+            return "OTP_NOT_FOUND";
+        }
+
+        const otpRecord = otpResult.rows[0];
+
+        // 3. Check expiry
+        if (new Date(otpRecord.expires_at).getTime() <= Date.now()) {
+            await client.query(
+                `UPDATE email_verifications
+                 SET invalidated_at = NOW()
+                 WHERE id = $1`,
+                [otpRecord.id],
+            );
+
+            await client.query("COMMIT");
+            return "OTP_EXPIRED";
+        }
+
+        // 4. Check maximum attempts
+        if (otpRecord.attempts >= 5) {
+            await client.query("COMMIT");
+            return "MAX_ATTEMPTS";
+        }
+
+        // 5. Compare submitted hash with stored hash
+        const submitted = Buffer.from(submittedHash, "hex");
+        const stored = Buffer.from(otpRecord.code_hash, "hex");
+
+        const isValid = submitted.length === stored.length && timingSafeEqual(submitted, stored);
+
+        if (!isValid) {
+            const newAttempts = otpRecord.attempts + 1;
+
+            await client.query(
+                `UPDATE email_verifications
+                    SET attempts = $1::SMALLINT,
+                        invalidated_at = CASE
+                            WHEN $1::SMALLINT >= 5 THEN NOW()
+                            ELSE invalidated_at
+                        END
+                    WHERE id = $2`,
+                [newAttempts, otpRecord.id],
+            );
+
+            await client.query("COMMIT");
+
+            return newAttempts >= 5 ? "MAX_ATTEMPTS" : "INVALID_OTP";
+        }
+
+        // 6. Mark OTP as verified
+        await client.query(
+            `UPDATE email_verifications
+             SET verified_at = NOW()
+             WHERE id = $1`,
+            [otpRecord.id],
+        );
+
+        // 7. Update user's email verification status
+        await client.query(
+            `UPDATE users
+             SET email_verified_at = NOW()
+             WHERE id = $1`,
+            [userId],
+        );
+
+        await client.query("COMMIT");
+
+        return "VERIFIED";
     } catch (error) {
         await client.query("ROLLBACK");
         throw error;

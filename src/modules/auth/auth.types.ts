@@ -5,16 +5,18 @@ export type UserDetails = {
 };
 
 export type VerifyOTPResult =
-    | "VERIFIED"
-    | "USER_NOT_FOUND"
-    | "ALREADY_VERIFIED"
-    | "OTP_NOT_FOUND"
-    | "OTP_EXPIRED"
-    | "INVALID_OTP"
-    | "MAX_ATTEMPTS";
+    | { status: "VERIFIED" }
+    | { status: "USER_NOT_FOUND" }
+    | { status: "ALREADY_VERIFIED" }
+    | { status: "OTP_NOT_FOUND" }
+    | { status: "OTP_EXPIRED" }
+    | { status: "INVALID_OTP" }
+    | { status: "MAX_ATTEMPTS" }
+    | { status: "LOCKED"; lockedUntil: Date };
 
 export type ResendOTPResult =
     | { status: "CREATED"; email: string }
     | { status: "USER_NOT_FOUND" }
     | { status: "ALREADY_VERIFIED" }
-    | { status: "COOLDOWN" };
+    | { status: "COOLDOWN" }
+    | { status: "LOCKED"; lockedUntil: Date };

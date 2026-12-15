@@ -1,4 +1,4 @@
-import type { UserDetails, VerifyOTPResult } from "./auth.types.js";
+import type { ResendOTPResult, UserDetails, VerifyOTPResult } from "./auth.types.js";
 import { pool } from "../../configs/db.config.js";
 import { timingSafeEqual } from "crypto";
 
@@ -223,6 +223,91 @@ export const verifyEmailOTP = async (
         await client.query("COMMIT");
 
         return "VERIFIED";
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+export const createResendOTP = async (
+    userId: string,
+    codeHash: string,
+    expiresAt: Date,
+): Promise<ResendOTPResult> => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // 1. Lock the user row and retrieve their email verification status.
+        const userResult = await client.query(
+            `SELECT email, email_verified_at
+             FROM users
+             WHERE id = $1
+             FOR UPDATE`,
+            [userId],
+        );
+
+        if (userResult.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return { status: "USER_NOT_FOUND" };
+        }
+
+        const user = userResult.rows[0];
+
+        // 2. Check whether the email is already verified.
+        if (user.email_verified_at !== null) {
+            await client.query("ROLLBACK");
+            return { status: "ALREADY_VERIFIED" };
+        }
+
+        // 3. Check the resend cooldown (60 seconds).
+        const latestOTPResult = await client.query(
+            `SELECT created_at
+             FROM email_verifications
+             WHERE user_id = $1
+             ORDER BY created_at DESC
+             LIMIT 1`,
+            [userId],
+        );
+
+        if (latestOTPResult.rowCount !== 0) {
+            const latestCreatedAt = new Date(latestOTPResult.rows[0].created_at);
+
+            const elapsedTime = Date.now() - latestCreatedAt.getTime();
+
+            if (elapsedTime < 60 * 1000) {
+                await client.query("ROLLBACK");
+                return { status: "COOLDOWN" };
+            }
+        }
+
+        // 4. Invalidate previous active OTPs.
+        await client.query(
+            `UPDATE email_verifications
+             SET invalidated_at = NOW()
+             WHERE user_id = $1
+               AND verified_at IS NULL
+               AND invalidated_at IS NULL`,
+            [userId],
+        );
+
+        // 5. Insert the new OTP verification record.
+        await client.query(
+            `INSERT INTO email_verifications
+                (user_id, email, code_hash, attempts, expires_at)
+             VALUES ($1, $2, $3, 0, $4)`,
+            [userId, user.email, codeHash, expiresAt],
+        );
+
+        await client.query("COMMIT");
+
+        return {
+            status: "CREATED",
+            email: user.email,
+        };
     } catch (error) {
         await client.query("ROLLBACK");
         throw error;

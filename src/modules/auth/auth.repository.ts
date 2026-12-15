@@ -140,9 +140,9 @@ export const verifyEmailOTP = async (
         }
 
         const user: {
-            email_verified_at: Date;
+            email_verified_at: Date | null;
             email_verification_attempts: number;
-            email_verification_locked_until: Date;
+            email_verification_locked_until: Date | null;
         } = userResult.rows[0];
         const lockedUntil = user.email_verification_locked_until;
 
@@ -210,7 +210,15 @@ export const verifyEmailOTP = async (
         // 6. Check OTP-specific maximum attempts
         if (otpRecord.attempts >= 5) {
             await client.query("COMMIT");
-            return { status: "MAX_ATTEMPTS", lockedUntil: user.email_verification_locked_until };
+
+            if (!user.email_verification_locked_until) {
+                throw new Error("OTP maximum attempts reached without an active lockout");
+            }
+
+            return {
+                status: "MAX_ATTEMPTS",
+                lockedUntil: user.email_verification_locked_until,
+            };
         }
 
         // 7. Compare submitted hash with stored hash
@@ -243,16 +251,23 @@ export const verifyEmailOTP = async (
                          ELSE email_verification_locked_until
                      END
                  WHERE id = $1
-                 RETURNING email_verification_attempts`,
+                 RETURNING email_verification_attempts, email_verification_locked_until`,
                 [userId],
             );
 
-            const totalAttempts = attemptsResult.rows[0].email_verification_attempts;
+            const attemptRow = attemptsResult.rows[0];
+
+            if (!attemptRow) {
+                throw new Error("Failed to update verification attempts");
+            }
+
+            const totalAttempts = attemptRow.email_verification_attempts;
+            const newLockedUntil = attemptRow.email_verification_locked_until;
 
             await client.query("COMMIT");
 
             return totalAttempts >= 5
-                ? { status: "MAX_ATTEMPTS", lockedUntil: lockedUntil }
+                ? { status: "MAX_ATTEMPTS", lockedUntil: newLockedUntil }
                 : { status: "INVALID_OTP" };
         }
 

@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/errors/AppError.js";
 import {
     createEmailVerification,
+    createResendOTP,
     createUserWithRole,
     findExistingUser,
     verifyEmailOTP,
@@ -9,7 +10,7 @@ import argon2 from "argon2";
 import type { RegisterInput } from "./auth.validation.js";
 import { generateOTP, hashOTP } from "../../shared/utils/otp.util.js";
 import { sendVerificationEmail } from "../../shared/services/email.service.js";
-import type { VerifyOTPResult } from "./auth.types.js";
+import type { ResendOTPResult, VerifyOTPResult } from "./auth.types.js";
 
 export const registerUserService = async (
     user: RegisterInput,
@@ -40,8 +41,12 @@ export const registerUserService = async (
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
     // store otp in email_verifications and send otp
-    await createEmailVerification(createdUser.id, normalizedEmail, otpHash, expiresAt);
-    await sendVerificationEmail(normalizedEmail, otp);
+    try {
+        await createEmailVerification(createdUser.id, normalizedEmail, otpHash, expiresAt);
+        await sendVerificationEmail(normalizedEmail, otp);
+    } catch {
+        throw new AppError(500, "Failed to send verification email!");
+    }
 
     // responds successfull and tell email verification in required
 
@@ -62,7 +67,7 @@ export const verifyEmailService = async (
     const result: VerifyOTPResult = await verifyEmailOTP(userId, submittedHash);
 
     // 3. Handle repository results
-    switch (result) {
+    switch (result.status) {
         case "VERIFIED":
             return {
                 message: "Email verified successfully.",
@@ -86,7 +91,69 @@ export const verifyEmailService = async (
         case "MAX_ATTEMPTS":
             throw new AppError(429, "Maximum OTP attempts exceeded.");
 
+        case "LOCKED": {
+            const remainingMs = result.lockedUntil.getTime() - Date.now();
+
+            const remainingMinutes = Math.ceil(remainingMs / (1000 * 60));
+
+            throw new AppError(
+                429,
+                `Too many incorrect attempts. Please try again after ${remainingMinutes} minute(s).`,
+            );
+        }
+
         default:
             throw new AppError(500, "Email verification failed.");
     }
+};
+
+export const resendOTPService = async (userId: string): Promise<{ message: string }> => {
+    const otp = generateOTP();
+    const otpHash = hashOTP(otp);
+
+    // Set OTP expiration to 5 minutes.
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    // Create a new OTP record.
+    const result: ResendOTPResult = await createResendOTP(userId, otpHash, expiresAt);
+
+    // Handle repository results.
+    switch (result.status) {
+        case "USER_NOT_FOUND":
+            throw new AppError(404, "User not found.");
+
+        case "ALREADY_VERIFIED":
+            throw new AppError(409, "Email is already verified.");
+
+        case "COOLDOWN":
+            throw new AppError(429, "Please wait before requesting another OTP.");
+
+        case "CREATED":
+            break;
+
+        case "LOCKED": {
+            const remainingMs = result.lockedUntil.getTime() - Date.now();
+
+            const remainingMinutes = Math.ceil(remainingMs / (1000 * 60));
+
+            throw new AppError(
+                429,
+                `Too many incorrect attempts. Please try again after ${remainingMinutes} minute(s).`,
+            );
+        }
+
+        default:
+            throw new AppError(500, "Failed to generate a new OTP.");
+    }
+
+    // Send the OTP to the registered email address.
+    try {
+        await sendVerificationEmail(result.email, otp);
+    } catch {
+        throw new AppError(500, "Failed to send verification email.");
+    }
+
+    return {
+        message: "A new verification OTP has been sent to your email.",
+    };
 };

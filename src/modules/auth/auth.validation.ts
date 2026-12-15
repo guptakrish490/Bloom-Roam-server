@@ -26,3 +26,9 @@ export const verifyEmailSchema = z.object({
 });
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+export const resendOTPSchema = z.object({
+    userId: z.string().uuid("Invalid user ID"),
+});
+
+export type ResendOTPInput = z.infer<typeof resendOTPSchema>;

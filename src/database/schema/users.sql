@@ -18,7 +18,7 @@ CREATE TABLE users (
     email_verification_locked_until TIMESTAMPTZ,
 
     CONSTRAINT users_email_verification_attempts_check
-        CHECK (email_verification_attempts >= 0)
+        CHECK (email_verification_attempts >= 0),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP

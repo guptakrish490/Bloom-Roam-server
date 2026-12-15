@@ -43,6 +43,11 @@ export const registerUserService = async (
     // store otp in email_verifications and send otp
     try {
         await createEmailVerification(createdUser.id, normalizedEmail, otpHash, expiresAt);
+    } catch {
+        throw new AppError(500, "Failed to create email verification record!");
+    }
+
+    try {
         await sendVerificationEmail(normalizedEmail, otp);
     } catch {
         throw new AppError(500, "Failed to send verification email!");
@@ -89,11 +94,16 @@ export const verifyEmailService = async (
             throw new AppError(400, "Invalid OTP.");
 
         case "MAX_ATTEMPTS":
-            throw new AppError(429, "Maximum OTP attempts exceeded.");
+            const remainingMs = result.lockedUntil.getTime() - Date.now();
+            const remainingMinutes = Math.ceil(remainingMs / (1000 * 60));
+
+            throw new AppError(
+                429,
+                `Maximum OTP attempts exceeded.Please try again after ${remainingMinutes} minute(s).`,
+            );
 
         case "LOCKED": {
             const remainingMs = result.lockedUntil.getTime() - Date.now();
-
             const remainingMinutes = Math.ceil(remainingMs / (1000 * 60));
 
             throw new AppError(

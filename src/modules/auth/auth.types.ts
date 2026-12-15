@@ -11,7 +11,7 @@ export type VerifyOTPResult =
     | { status: "OTP_NOT_FOUND" }
     | { status: "OTP_EXPIRED" }
     | { status: "INVALID_OTP" }
-    | { status: "MAX_ATTEMPTS" }
+    | { status: "MAX_ATTEMPTS"; lockedUntil: Date }
     | { status: "LOCKED"; lockedUntil: Date };
 
 export type ResendOTPResult =

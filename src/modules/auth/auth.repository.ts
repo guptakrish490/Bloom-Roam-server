@@ -139,7 +139,11 @@ export const verifyEmailOTP = async (
             return { status: "USER_NOT_FOUND" };
         }
 
-        const user = userResult.rows[0];
+        const user: {
+            email_verified_at: Date;
+            email_verification_attempts: number;
+            email_verification_locked_until: Date;
+        } = userResult.rows[0];
         const lockedUntil = user.email_verification_locked_until;
 
         if (user.email_verified_at) {
@@ -206,7 +210,7 @@ export const verifyEmailOTP = async (
         // 6. Check OTP-specific maximum attempts
         if (otpRecord.attempts >= 5) {
             await client.query("COMMIT");
-            return { status: "MAX_ATTEMPTS" };
+            return { status: "MAX_ATTEMPTS", lockedUntil: user.email_verification_locked_until };
         }
 
         // 7. Compare submitted hash with stored hash
@@ -247,7 +251,9 @@ export const verifyEmailOTP = async (
 
             await client.query("COMMIT");
 
-            return totalAttempts >= 5 ? { status: "MAX_ATTEMPTS" } : { status: "INVALID_OTP" };
+            return totalAttempts >= 5
+                ? { status: "MAX_ATTEMPTS", lockedUntil: lockedUntil }
+                : { status: "INVALID_OTP" };
         }
 
         // 8. Mark OTP as verified

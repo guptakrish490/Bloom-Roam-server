@@ -1,7 +1,7 @@
 CREATE TABLE email_verifications (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id UUID DEFAULT gen_random_uuid(),
 
-    user_id BIGINT NOT NULL
+    user_id UUID NOT NULL
         REFERENCES users(id) ON DELETE CASCADE,
 
     code_hash VARCHAR(64) NOT NULL,

@@ -4,13 +4,15 @@ import {
     createResendOTP,
     createUserWithRole,
     findExistingUser,
+    findUserByEmailWithRoles,
     verifyEmailOTP,
 } from "./auth.repository.js";
 import argon2 from "argon2";
-import type { RegisterInput } from "./auth.validation.js";
+import jwt from "jsonwebtoken";
+import type { LoginInput, RegisterInput } from "./auth.validation.js";
 import { generateOTP, hashOTP } from "../../shared/utils/otp.util.js";
 import { sendVerificationEmail } from "../../shared/services/email.service.js";
-import type { ResendOTPResult, VerifyOTPResult } from "./auth.types.js";
+import type { LoginResponse, ResendOTPResult, VerifyOTPResult } from "./auth.types.js";
 
 export const registerUserService = async (
     user: RegisterInput,
@@ -165,5 +167,47 @@ export const resendOTPService = async (userId: string): Promise<{ message: strin
 
     return {
         message: "A new verification OTP has been sent to your email.",
+    };
+};
+
+// Authenticate user credentials, enforce email verification, and issue a JWT
+export const loginUserService = async (input: LoginInput): Promise<LoginResponse> => {
+    const normalizedEmail = input.email.trim().toLowerCase();
+
+    // 1. Find user and their assigned roles
+    const user = await findUserByEmailWithRoles(normalizedEmail);
+    if (!user) {
+        throw new AppError(401, "Invalid email or password.");
+    }
+
+    // 2. Verify password against stored Argon2 hash
+    const isPasswordValid = await argon2.verify(user.password_hash, input.password);
+    if (!isPasswordValid) {
+        throw new AppError(401, "Invalid email or password.");
+    }
+
+    // 3. Require email verification before allowing login
+    if (!user.email_verified_at) {
+        throw new AppError(403, "Please verify your email before logging in.");
+    }
+
+    // 4. Sign JWT access token
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+        throw new AppError(500, "JWT secret is not configured.");
+    }
+
+    const accessToken = jwt.sign({ sub: user.id, email: user.email, roles: user.roles }, secret, {
+        expiresIn: (process.env.JWT_EXPIRES_IN || "7d") as jwt.SignOptions["expiresIn"],
+    });
+
+    return {
+        accessToken,
+        user: {
+            id: user.id,
+            email: user.email,
+            username: user.username,
+            roles: user.roles,
+        },
     };
 };

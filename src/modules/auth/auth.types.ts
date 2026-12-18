@@ -20,3 +20,22 @@ export type ResendOTPResult =
     | { status: "ALREADY_VERIFIED" }
     | { status: "COOLDOWN" }
     | { status: "LOCKED"; lockedUntil: Date };
+
+export type LoginUserRecord = {
+    id: string;
+    email: string;
+    username: string;
+    password_hash: string;
+    email_verified_at: Date | null;
+    roles: string[];
+};
+
+export type LoginResponse = {
+    accessToken: string;
+    user: {
+        id: string;
+        email: string;
+        username: string;
+        roles: string[];
+    };
+};

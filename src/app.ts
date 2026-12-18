@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import express, { type Express } from "express";
 import cors from "cors";
 import { CLIENT_URL } from "./configs/env.config.js";
@@ -16,6 +17,7 @@ app.use(
     }),
 );
 app.use(express.json());
+app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 
 // Health Check

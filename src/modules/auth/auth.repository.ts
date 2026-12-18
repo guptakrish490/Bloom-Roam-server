@@ -1,4 +1,9 @@
-import type { ResendOTPResult, UserDetails, VerifyOTPResult } from "./auth.types.js";
+import type {
+    LoginUserRecord,
+    ResendOTPResult,
+    UserDetails,
+    VerifyOTPResult,
+} from "./auth.types.js";
 import { pool } from "../../configs/db.config.js";
 import { timingSafeEqual } from "crypto";
 
@@ -409,4 +414,26 @@ export const createResendOTP = async (
     } finally {
         client.release();
     }
+};
+
+// Fetch user details along with all assigned role names for login
+export const findUserByEmailWithRoles = async (email: string): Promise<LoginUserRecord | null> => {
+    const query = `
+        SELECT
+            u.id,
+            u.email,
+            u.username,
+            u.password_hash,
+            u.email_verified_at,
+            COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS roles
+        FROM users u
+        LEFT JOIN user_roles ur ON ur.user_id = u.id
+        LEFT JOIN roles r ON r.id = ur.role_id
+        WHERE LOWER(u.email) = LOWER($1)
+        GROUP BY u.id
+        LIMIT 1;
+    `;
+
+    const result = await pool.query<LoginUserRecord>(query, [email]);
+    return result.rows[0] ?? null;
 };

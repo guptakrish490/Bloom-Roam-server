@@ -32,3 +32,12 @@ export const resendOTPSchema = z.object({
 });
 
 export type ResendOTPInput = z.infer<typeof resendOTPSchema>;
+
+export const loginSchema = z
+    .object({
+        email: z.string().trim().email("Invalid email address").max(255),
+        password: z.string().min(1, "Password is required").max(128),
+    })
+    .strict();
+
+export type LoginInput = z.infer<typeof loginSchema>;

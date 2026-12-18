@@ -40,7 +40,14 @@ export const resendOTP = async (req: Request, res: Response): Promise<void> => {
 export const loginUser = async (req: Request, res: Response): Promise<void> => {
     const body: LoginInput = req.body;
 
-    const result = await loginUserService(body);
+    const { accessToken, ...userData } = await loginUserService(body);
 
-    res.status(200).json(successResponse(result));
+    res.cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    res.status(200).json(successResponse(userData));
 };

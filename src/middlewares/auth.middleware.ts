@@ -8,14 +8,13 @@ export type AuthUser = {
     roles: string[];
 };
 
-// Middleware to verify Bearer JWT tokens on protected routes
+// Middleware to verify JWT access tokens from cookies on protected routes
 export const requireAuth = (req: Request, _res: Response, next: NextFunction): void => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const token = req.cookies?.accessToken as string | undefined;
+    if (!token) {
         throw new AppError(401, "Authentication required.");
     }
 
-    const token = authHeader.slice(7);
     const secret = process.env.JWT_SECRET;
     if (!secret) {
         throw new AppError(500, "JWT secret is not configured.");

@@ -6,6 +6,7 @@ import { pool } from "./configs/db.config.js";
 import { errorHandler } from "./middlewares/errorHandling.middleware.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import { errorResponse, successResponse } from "./shared/utils/api-response.util.js";
+import travelProfileRoutes from "./modules/travel-profile/travel-profile.routes.js";
 
 const app: Express = express();
 
@@ -19,6 +20,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
+app.use("/api/travel-profile", travelProfileRoutes);
 
 // Health Check
 app.get("/health", async (_req, res) => {
